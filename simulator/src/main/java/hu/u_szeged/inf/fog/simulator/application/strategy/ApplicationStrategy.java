@@ -63,6 +63,7 @@ public abstract class ApplicationStrategy {
      */
     protected void startDataTranfer(Application chosenApplication, long dataForTransfer) {
         if (chosenApplication != null) {
+            final long traceId = OffloadingEventLogger.begin(this, chosenApplication, dataForTransfer);
             try {
                 this.application.receivedData -= dataForTransfer;
                 chosenApplication.incomingData++;
@@ -80,15 +81,18 @@ public abstract class ApplicationStrategy {
                                 chosenApplication.incomingData--;
                                 Application.totalTimeOnNetwork += (Timed.getFireCount() - onNetwork);
                                 Application.totalBytesOnNetwork += dataForTransfer;
+                                OffloadingEventLogger.emit(traceId, "COMPLETED", ApplicationStrategy.this, chosenApplication, dataForTransfer);
                             }
 
                             @Override
                             public void conCancelled(ResourceConsumption problematic) {
+                                OffloadingEventLogger.emit(traceId, "FAILED", ApplicationStrategy.this, chosenApplication, dataForTransfer);
                                 System.err.println("WARNING: File transfer between the applications is unsuccessful!");
                                 System.exit(0); 
                             }
                         });
             } catch (NetworkException e) {
+                OffloadingEventLogger.emit(traceId, "FAILED", this, chosenApplication, dataForTransfer);
                 e.printStackTrace();
             }
         }

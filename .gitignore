@@ -13,3 +13,29 @@ __pycache__/
 
 # Bundled Maven distribution: the driver probes for mvn instead.
 tools/apache-maven-*/
+
+# Generated simulation output
+simulator/target/
+simulator/sim_res/
+
+# Raw experiment output
+simulator/experiments/*/
+!simulator/experiments/analysis/
+!simulator/experiments/analysis/**
+!simulator/experiments/figures/
+!simulator/experiments/figures/**
+
+# Local logs and archives
+*.log
+*.zip
+simulator/*_tests.txt
+simulator/*_output.txt
+
+# Python cache
+__pycache__/
+*.pyc
+
+# IDE files
+.idea/
+*.iml
+.vscode/

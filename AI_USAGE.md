@@ -83,7 +83,19 @@ Implement targeted tests of the existing Pliant strategy to evaluate latency sen
 
 Provide a configurable Python experiment runner that preserves raw logs, records run parameters and failures, checks completion markers and CSV consistency, and exports comparable results for workload calibration and later multi-seed evaluation.
 
-**AI contribution:** Analysis of the six V2 benchmark measurements and successful RuntimeAware test log; draft implementation of `PliantApplicationStrategyTest.java`, `AdaptiveApplicationStrategyTest.java`, `run_experiments.py`, and execution documentation. The Java tests remain pending local execution. The runner was syntax-checked and exercised with a synthetic process, not the full simulator. The excessive transfer volume is measured; repeated transfer of specific data and oscillation paths have not yet been traced.
+**AI contribution:** Analysis of the six V2 benchmark measurements and successful RuntimeAware test log; draft implementation of `PliantApplicationStrategyTest.java`, `AdaptiveApplicationStrategyTest.java`, `run_experiments.py`, and execution documentation. The author subsequently executed all 11 tests successfully. The runner was syntax-checked and exercised with a synthetic process, not the full simulator. The excessive transfer volume is measured; repeated transfer of specific data and oscillation paths have not yet been traced.
+
+### 3.9. Final Benchmark Analysis, Diagnostic Tracing and Scalability
+
+Analyze the completed workload and threshold calibration experiments and evaluate the final held-out multi-seed benchmark. Implement reproducible descriptive statistics, paired completion-time comparisons with multiple-testing corrections, distribution diagnostics and a nonparametric sensitivity check. Generate presentation-ready PNG and SVG charts. Add opt-in transfer tracing without changing the existing decision logic, and provide a guarded experiment runner for exploratory extreme workloads up to 10,000 devices. Distinguish reverse-direction flows from verified data lineage and preserve unsuccessful runs.
+
+**AI contribution:** Recomputed summaries and paired comparisons from the supplied 800-run and 100-run archives; added Shapiro–Wilk and exact sign tests, generated six chart pairs, drafted the optional Java logger, guarded patch and diagnostic analysis scripts, and proposed the staged stress protocol. Java compilation and real trace/stress execution remain pending local validation. The final benchmark was performed by the author before the instrumentation change.
+
+### 3.10. Diagnostic and Extreme Workload Results
+
+Analyze the completed event-level and extreme workload experiments, document successful and failed attempts, and generate reproducible presentation figures while distinguishing exploratory observations from held-out benchmark inference.
+
+AI contribution: aggregated the supplied CSV records, checked manifests and accounting, generated scaling and diagnostic figures, and documented the rebuilt JAR limitation. The user executed the simulations.
 
 ## 4. AI-Assisted Files and Other Contributions
 
@@ -106,7 +118,9 @@ Provide a configurable Python experiment runner that preserves raw logs, records
 | Build and experiment commands | Maven, Java and Bash command generation, log extraction and CSV collection guidance |
 | Experimental analysis | Interpretation and descriptive statistics derived from author-generated logs |
 
-Original simulator classes and algorithms remain unchanged as baselines. The corrected strategy and its tests were generated as separate files. The RuntimeAware tests were subsequently validated by the author. The Pliant and Adaptive tests are newly drafted and await local execution. The benchmark integration was performed locally by the author.
+Original simulator classes and algorithms remain unchanged as baselines. The corrected strategy and its tests were generated as separate files. The RuntimeAware tests were subsequently validated by the author. The Pliant and Adaptive tests subsequently passed locally. The benchmark integration was performed locally by the author.
+
+Additional V4 files: `OffloadingEventLogger.java`, `apply_trace_patch.py`, `run_experiments_v4.py`, `analyze_offloading_events.py`, `analyze_results.py`, `plot_results.py`, `EXPERIMENTAL_RESULTS.md`, and `README_V4.md`. The optional patch changes only instrumentation in the shared transfer method, not decision logic.
 
 ## 5. Experimental Validation Status
 
@@ -121,25 +135,35 @@ Original simulator classes and algorithms remain unchanged as baselines. The cor
 | Reported byte balance | Zero in all 120 factorial runs and five repeat runs |
 | RuntimeAware original and corrected strategy tests | 16/16 passed locally, zero failures or errors |
 | RuntimeAware corrected baseline comparison | Six V2 runs completed (10, 30, 60 devices; seed 42); V1 invalid due to strategy mapping |
-| Pliant targeted tests | Three drafted; local execution pending |
-| Adaptive unit tests and multi-workload benchmark | Eight tests drafted; pilot benchmark pending |
+| Pliant targeted tests | 3/3 passed locally |
+| Adaptive unit tests and multi-workload benchmark | 8/8 passed locally; 24 pilot runs completed |
+
+The author completed 64 workload calibration, 20 initial threshold, 300 multi-seed threshold and 900 final evaluation runs. V4 analysis and plots were executed on supplied final CSVs. The stress and diagnostic experiments are planned, not completed.
 
 The controlled validation results show mean stuck fractions of 22.478575% (mobile/original), 23.666667% (static/original), and 0% in both wide-coverage configurations. These findings are limited to the tested scenarios and seeds. They support coverage dependence but do not establish a general absence of software defects. The signed difference between the last application and device actions is not automatically a valid nonnegative timeout metric.
 
 ## 6. Known Limitations and Responsible Use
 
 - AI-generated Java drafts were initially produced from supplied source excerpts; the AI did not independently compile the complete repository. Local execution evidence was subsequently supplied by the author.
-- The RuntimeAware corrected strategy and test fixture passed the local tests. The newly drafted Pliant and Adaptive tests have not yet been compiled or executed. Characterization tests are intended to capture existing behavior, including suspected defects; passing them does not establish algorithmic correctness. The corrected strategy retains the original strict comparison and adds defensive candidate handling, which must be distinguished from the latency correction when interpreting results.
+- The RuntimeAware corrected strategy and test fixture passed the local tests. The Pliant and Adaptive tests passed locally. Characterization tests are intended to capture existing behavior, including suspected defects; passing them does not establish algorithmic correctness. The corrected strategy retains the original strict comparison and adds defensive candidate handling, which must be distinguished from the latency correction when interpreting results.
 - The adaptive algorithm uses heuristic weights and thresholds. Its superiority and scientific novelty have not been established.
 - CPU resource allocation is not necessarily equivalent to measured CPU utilization.
 - `Application.processedData` is incremented at task allocation; byte accounting alone does not establish that all scheduled computations completed.
 - Repeated default initialization must not be interpreted as independent random sampling.
 - Equal seeds do not necessarily imply identical random-event streams across different strategies or mobility modes.
 - The 500 km coverage configuration is a diagnostic control, not a practical deployment recommendation.
-- B01 and B10 were reproduced by targeted tests; B02 is a demonstrated policy limitation, not necessarily a defect; B03 remains a source-level observation pending behavioral validation. B11 is observed cumulative traffic amplification, not proven ping-pong of individual data. B05–B06 are reporting precision limitations; B07 is configuration-dependent behavior; B08 is a reproduced test failure with root cause still to be investigated; B09 is a dependency issue.
+- B01 and B10 were reproduced by targeted tests; B02 is a demonstrated policy limitation, not necessarily a defect; B03 is supported by paired-seed characterization tests. B11 is observed cumulative traffic amplification, not proven ping-pong of individual data. B05–B06 are reporting precision limitations; B07 is configuration-dependent behavior; B08 is a reproduced test failure with root cause still to be investigated; B09 is a dependency issue.
 - The original failing `FeatureManagerTest` is excluded from experimental packaging, not silently treated as passing.
 - The author is responsible for reviewing the code, validating experimental methodology, interpreting the results, and verifying all submitted documentation.
 
 ## 7. Reproducibility Records
 
-Preserve the original and modified source revisions, local Java and Maven versions, exact commands, input configurations, raw output logs, CSV results, and the AI conversation transcript alongside the project documentation as appropriate. Record the exact Git commit hashes locally; they have not been supplied for this document. Keep this file updated when further AI-assisted code, tests, analysis, or documentation are introduced.
+Preserve the original and modified source revisions, local Java and Maven versions, exact commands, input configurations, raw output logs, CSV results, and the AI conversation transcript alongside the project documentation as appropriate. The calibration and final benchmark revision is recorded in the supplied metadata; record the new diagnostic revision locally. Keep this file updated when further AI-assisted code, tests, analysis, or documentation are introduced.
+
+## Final diagnostic and scalability evidence
+
+The 45 diagnostic runs (five strategies, 30/60/100 devices, seeds 42/101/102) recorded 81,154 completed transfers, with zero failed or unresolved transfers and zero byte discrepancies. Reverse-direction events within 60,000 simulated ms were observed for RuntimeAwareCorrected (27,883/31,239), HoldDown (19,835/30,680) and Pliant (2,620/16,142), but not Fixed or Adaptive in these runs. This establishes directional recurrence, not byte-level provenance. Pliant self-target selections resulted in completed self-transfers; the effect of removing them was not measured.
+
+The exploratory stress campaign completed 29 of 30 attempts (27 runs at 250/500/1,000 devices, one each at 5,000/10,000). The initial 10,000-device attempt hit the 256 MB log limit; the retry with a 1,024 MB limit completed. All successful CSV rows report zero stuck bytes and zero accounting residual. Stage 1 and 5,000 used JAR SHA-256 `824f23563e3e35d19511581dd748ce51df3a2ddafef10637cc3f001b9c0ced33`; the 10,000 retry used `03c50555638d97ae11f9439e17e571fddcd0ebd77ed4e2e99bb8f1ec142da683` (see metadata for authoritative hash). Tracing was disabled. The retry used a rebuilt JAR after instrumentation; do not treat it as a strictly identical binary comparison.
+
+At 250/500/1,000 devices Adaptive mean completion times were 3.374/10.948/15.849 days versus Fixed 4.612/11.534/22.728 days (n=3). Adaptive mean traffic amplification reached 8.486/17.420/56.071. The single 5,000 and 10,000 device Adaptive runs reported 150.449 and 149.531 simulated days, respectively, and 82.758 and 585.963 cumulative traffic amplification. The slight decrease in completion time is an observation requiring investigation, not evidence of improved scaling. No peak memory measurement was performed; the 4g heap is a limit. The fixed infrastructure and small sample preclude generalization.

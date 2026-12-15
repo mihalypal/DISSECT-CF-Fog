@@ -1,0 +1,6 @@
+strategy,completed,reverse_flow_events,self_starts,self_completed_bytes,completed_bytes,byte_difference,failed,unresolved,trace_violations
+adaptive,1812,0,0,0,44919268,0,0,0,0
+fixed,1281,0,0,0,20453404,0,0,0,0
+holddown,30680,19835,0,0,9248617905,0,0,0,0
+pliant,16142,2620,4078,315269547,1179029236,0,0,0,0
+runtime-corrected,31239,27883,0,0,12788737344,0,0,0,0
