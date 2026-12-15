@@ -1,0 +1,113 @@
+# AI Usage Documentation
+
+## 1. Project Information
+
+- Project: Adaptive Workload- and Latency-Aware Offloading Strategy for IoT–Fog–Cloud Environments
+- Simulator: DISSECT-CF-Fog
+- Course: Simulation of IoT–Cloud Systems (IoT-Felhő rendszerek szimulációja)
+- Development branch: `feature/adaptive-offloading`
+- Date of documented activities: 2026-12-15
+
+## 2. AI Tool and Model
+
+- Provider: OpenAI
+- Tool: ChatGPT
+- Model: GPT-6.2 (as identified in the conversation)
+- Exact model build/version identifier: not exposed in the conversation
+
+AI assistance was used for source-code analysis, algorithm design, initial code generation, debugging guidance, experimental planning, interpretation of experimental output, and technical documentation. The author executed the builds and simulations locally. AI-generated code and interpretations require author review.
+
+## 3. User Prompts and AI-Assisted Activities
+
+The formal prompts below are consolidated English reformulations of the actual Hungarian dialogue, not verbatim historical prompts. Original short prompts are retained where available. The conversation transcript contains the full interaction history; this document does not claim to reproduce every message.
+
+### 3.1. Simulator Analysis and Development Setup
+
+Analyze the existing DISSECT-CF-Fog simulator, focusing on its application-level offloading strategies, architectural components, extension points, build configuration, and available simulation examples. Identify relevant decision-making criteria, potential implementation issues, and appropriate baseline strategies for a controlled evaluation of an adaptive offloading approach. Provide practical guidance for setting up the development environment, building the simulator, and preserving the original implementation.
+
+**AI contribution:** Source-code interpretation, Java/Maven setup guidance, identification of extension points and preliminary issue hypotheses. The author forked and cloned the repository, configured the development environment, and executed the original build and example scenario.
+
+### 3.2. Adaptive Multi-Criteria Offloading Strategy
+
+Based on the analysis of the existing application-level offloading strategies and the core architectural components of the DISSECT-CF-Fog simulator, design and implement an adaptive multi-criteria application offloading strategy for distributed IoT–Fog–Cloud environments.
+
+The proposed strategy should consider CPU resource allocation, network latency, application backlog, and ongoing incoming data transfers. It should dynamically adjust the relative importance of these criteria according to current workload conditions and incorporate a configurable minimum improvement threshold to reduce unnecessary data transfers.
+
+The implementation should extend the existing `ApplicationStrategy` abstract class and reuse the simulator's built-in data transfer mechanisms without unnecessary modifications to the original source code. Provide the complete Java implementation and explain its algorithm, assumptions, and integration steps.
+
+**AI contribution:** Initial implementation of `AdaptiveApplicationStrategy.java`, normalization and weighting rules, candidate selection, decision counters, and integration instructions. Initial weights, workload thresholds, normalization reference values, and improvement threshold were AI-proposed heuristics, not empirically optimized parameters. The author integrated and executed the implementation.
+
+### 3.3. Configurable Benchmark Scenario
+
+Develop a configurable simulation scenario that enables reproducible comparison between the proposed fixed-weight and adaptive strategies and the existing application offloading approaches under different workloads. Support configurable random seeds, device counts, activation ratios, transfer dividers, and minimum improvement thresholds. Provide human-readable and machine-readable performance metrics, together with build commands, execution commands, and a procedure for collecting experimental results.
+
+**AI contribution:** Initial implementation of `AdaptiveOffloadingSimulation.java`, static device placement, deliberately uneven workload distribution, strategy selection, precise console metrics, CSV output, and Bash commands for a six-strategy benchmark.
+
+### 3.4. Baseline Issue Identification and Repeatability
+
+Investigate whether the potential defects, algorithmic limitations, and reporting inaccuracies identified in the original simulator can be reproduced. Distinguish genuine defects from configuration-dependent behavior and expected consequences of integer unit conversions. Repeat the original simulation in separate JVM processes and execute the failing FeatureManagerTest in isolation. Summarize the observed results without treating repeated default initialization as independent random trials.
+
+**AI contribution:** Issue classification B01–B09, repeatability experiment design, Bash execution and log extraction commands, interpretation of results, and initial `BUG_ANALYSIS.md` documentation.
+
+### 3.5. Controlled Mobility and Coverage Validation
+
+Document the identified potential defects, algorithmic limitations, and reporting inaccuracies in the original DISSECT-CF-Fog simulator using the available source code and repeated experimental results.
+
+Develop a configurable validation scenario based on the original FogSimulationExample to investigate the influence of device mobility, network coverage, and random initialization on untransmitted IoT data.
+
+Preserve the original infrastructure, workload configuration, device types, and application offloading strategy wherever possible. Introduce configurable random seeds, mobility modes, coverage settings, and precise machine-readable performance metrics. Ensure that confirmed findings are clearly distinguished from unverified hypotheses and configuration-dependent behavior.
+
+**AI contribution:** Initial `FogSimulationValidation.java` implementation and experiment design: mobile/static devices, 50/500 km fog coverage, paired seeds 1–30, and five identical seed-42 repeats. An independent initial-position RNG was introduced to preserve paired initial locations; therefore the scenario is a controlled derivative rather than an exact replay of the original random stream. The author compiled and executed the scenarios locally.
+
+### 3.6. Validation Results and Documentation Update
+
+Verify run completeness, byte-accounting consistency, fixed-seed repeatability, and the effect of mobility and coverage on untransmitted IoT data and negative action-time differences. Report descriptive statistics and limitations without claiming that configuration-dependent behavior establishes a software defect.
+
+**AI contribution:** Parsed the uploaded `validation_v1.zip` CSV result lines, compared the four configurations and repeated seed-42 runs, and prepared this  documentation.
+
+## 4. AI-Assisted Files and Other Contributions
+
+| File or component | AI contribution |
+|---|---|
+| `simulator/src/main/java/hu/u_szeged/inf/fog/simulator/application/strategy/AdaptiveApplicationStrategy.java` | Initial algorithm design and complete draft implementation |
+| `simulator/src/main/java/hu/u_szeged/inf/fog/simulator/demo/simple/AdaptiveOffloadingSimulation.java` | Initial benchmark scenario and CSV reporting implementation |
+| `simulator/src/main/java/hu/u_szeged/inf/fog/simulator/demo/simple/FogSimulationValidation.java` | Controlled baseline validation scenario derived from the original example |
+| `BUG_ANALYSIS.md` | Initial issue register, evidence summary and validation methodology |
+| `AI_USAGE.md` | AI usage documentation and consolidated prompt descriptions |
+| Build and experiment commands | Maven, Java and Bash command generation, log extraction and CSV collection guidance |
+| Experimental analysis | Interpretation and descriptive statistics derived from author-generated logs |
+
+Original simulator classes and algorithms were used as baselines; no AI-proposed modification of their implementation is claimed at this stage. Future corrected strategies and unit tests are not listed as completed work.
+
+## 5. Experimental Validation Status
+
+| Activity | Observed status |
+|---|---|
+| Original simulator build | Successful with `FeatureManagerTest` excluded |
+| Initial six-strategy benchmark | Six completed configurations, 10 devices, seed 42; all report 100% data accounting as processed |
+| Original scenario repeatability | 20 default-initialization runs; reported stuck fraction 40% in each |
+| Isolated FeatureManagerTest | Five repeated failures with the same null SQLite manager exception |
+| Controlled validation | 120 completed runs, 30 seeds per mobility/coverage configuration |
+| Fixed-seed validation repeatability | Five seed-42 mobile/original runs, identical exported simulation metrics excluding wall-clock runtime |
+| Reported byte balance | Zero in all 120 factorial runs and five repeat runs |
+| RuntimeAware and Pliant targeted tests | Pending |
+| Adaptive unit tests and multi-workload benchmark | Pending |
+
+The controlled validation results show mean stuck fractions of 22.478575% (mobile/original), 23.666667% (static/original), and 0% in both wide-coverage configurations. These findings are limited to the tested scenarios and seeds. They support coverage dependence but do not establish a general absence of software defects. The signed difference between the last application and device actions is not automatically a valid nonnegative timeout metric.
+
+## 6. Known Limitations and Responsible Use
+
+- AI-generated Java drafts were initially produced from supplied source excerpts; the AI did not independently compile the complete repository. Local execution evidence was subsequently supplied by the author.
+- The adaptive algorithm uses heuristic weights and thresholds. Its superiority and scientific novelty have not been established.
+- CPU resource allocation is not necessarily equivalent to measured CPU utilization.
+- `Application.processedData` is incremented at task allocation; byte accounting alone does not establish that all scheduled computations completed.
+- Repeated default initialization must not be interpreted as independent random sampling.
+- Equal seeds do not necessarily imply identical random-event streams across different strategies or mobility modes.
+- The 500 km coverage configuration is a diagnostic control, not a practical deployment recommendation.
+- B01–B03 remain hypotheses or source-level observations pending targeted behavioral validation. B05–B06 are reporting precision limitations; B07 is configuration-dependent behavior; B08 is a reproduced test failure with root cause still to be investigated; B09 is a dependency issue.
+- The original failing `FeatureManagerTest` is excluded from experimental packaging, not silently treated as passing.
+- The author is responsible for reviewing the code, validating experimental methodology, interpreting the results, and verifying all submitted documentation.
+
+## 7. Reproducibility Records
+
+Preserve the original and modified source revisions, local Java and Maven versions, exact commands, input configurations, raw output logs, CSV results, and the AI conversation transcript alongside the project documentation as appropriate. Record the exact Git commit hashes locally; they have not been supplied for this document. Keep this file updated when further AI-assisted code, tests, analysis, or documentation are introduced.
