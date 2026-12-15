@@ -1,6 +1,6 @@
 # DISSECT-CF-Fog — Baseline issue analysis and validation
 
-**Status:** Preliminary validation, 15 December 2026  
+**Status:** Controlled validation and RuntimeAware characterization completed; next tests drafted, 15 December 2026  
 **Scope:** Original simulator and application-level offloading strategies.  
 **Baseline revision:** Record the original commit hash locally (`git log -1 origin/master`); the exact hash was not supplied. Preserve original classes unchanged.
 
@@ -12,15 +12,17 @@ Evidence: `application_strategies(1).txt`, `core_classes.txt`, `simulation_detai
 
 | ID | Component | Classification | Status |
 |---|---|---|---|
-| B01 | RuntimeAwareApplicationStrategy | Suspected incorrect latency lookup | Targeted test pending |
-| B02 | RuntimeAwareApplicationStrategy | Strict conjunctive selection rule | Design limitation; not established as defect |
+| B01 | RuntimeAwareApplicationStrategy | Incorrect source-relative latency lookup | Reproduced by targeted tests |
+| B02 | RuntimeAwareApplicationStrategy | Strict conjunctive selection rule | Order-dependent design limitation demonstrated; not established as defect |
 | B03 | PliantApplicationStrategy | Latency absent from final aggregation | Source-level observation; behavioral test pending |
 | B04 | ScenarioBase | Negative reported timeout | Reproduced; existing TODO |
 | B05 | ScenarioBase | Integer runtime conversion | Confirmed reporting precision limitation |
 | B06 | ScenarioBase | Integer network volume conversion | Confirmed reporting precision limitation |
-| B07 | FogSimulationExample | Untransmitted IoT data | Reproduced under default initialization; not established as defect |
+| B07 | FogSimulationExample | Untransmitted IoT data | Coverage dependence experimentally supported; not established as defect |
 | B08 | FeatureManagerTest | Null SQLite manager | Reproduced test error; root cause pending |
 | B09 | map.py | Missing Folium dependency | Environment issue; not observed in repeat logs |
+| B10 | RuntimeAwareApplicationStrategy | Missing inter-candidate latency entry | NullPointerException reproduced |
+| B11 | RuntimeAwareCorrectedApplicationStrategy | Excessive cumulative offloading | Observed; oscillation mechanism unverified |
 
 ## 3. Original scenario repeatability (E1)
 
@@ -47,7 +49,7 @@ The reported data balance is 599000 = 299500 + 59900 + 239600. The four warning 
 
 The existing implementation compares selected-to-candidate latency against candidate-to-itself latency, rather than comparing source-to-selected and source-to-candidate latency. A missing map entry may also cause null unboxing. The documented intention is to consider load and latency.
 
-Targeted test: source S, candidates A and B; loads 40% and 20%, S→A 20 ms, S→B 150 ms, A→B 50 ms, B→B 0 ms. With A first, the original rule selects B; source-relative lookup with the same conjunctive rule retains A. These are expected results from source inspection, not executed test results. Test missing latency entries separately. Introduce a corrected comparison class only after a controlled reproduction; preserve the original baseline.
+Targeted test: source S, candidates A and B; loads 40% and 20%, S→A 20 ms, S→B 150 ms, A→B 50 ms, B→B 0 ms. With A first, the original rule selects B; source-relative lookup with the same conjunctive rule retains A. The local characterization tests confirmed this contrast and the missing inter-candidate latency exception (B10). The corrected class is separate; the original baseline remains unchanged.
 
 ### B02 — Strict conjunction
 
@@ -75,7 +77,16 @@ Hypothesis: mobility and limited coverage contribute to untransmitted data. Repr
 
 Controlled follow-up: `FogSimulationValidation.java`, with 30 paired seed values (1–30), mobile/static and original/wide fog coverage (50/500 km). The cloud range stays 100 km; serviceability, topology, device types, workload and original RuntimeAware strategy are retained. The starting coordinate distribution is retained, but its RNG stream is separated from simulator RNG to pair initial locations across conditions. This is a controlled derivative, not an exact replay of the original random stream. Wide coverage is not assumed to guarantee connectivity; verify its effect empirically. Mobility can change RNG consumption and event ordering after initialization. The 500 km choice is a diagnostic configuration, not a realistic deployment recommendation.
 
-Record per-run stuck fraction, data balance, warnings and raw timestamps. Compare paired seed differences, report mean, median, range, sample standard deviation and frequency of nonzero stuck data. Check repeatability using identical seed/configuration runs before interpreting different seeds. No results for this factorial experiment are available yet.
+Record per-run stuck fraction, data balance, warnings and raw timestamps. Compare paired seed differences, report mean, median, range, sample standard deviation and frequency of nonzero stuck data. Check repeatability using identical seed/configuration runs before interpreting different seeds. The factorial experiment was completed (120 rows in `results(1).csv`, 30 distinct seeds per configuration, zero byte balance in every row). The sample standard deviation is in percentage points.
+
+| Mobility / coverage | Mean stuck % | Median % | Range % | Sample SD | Stuck > 0 | Negative signed difference |
+|---|---:|---:|---:|---:|---:|---:|
+| Mobile / original | 22.478575 | 24.532554 | 0–40 | 9.860336 | 29/30 | 27/30 |
+| Static / original | 23.666667 | 30 | 0–40 | 10.980652 | 28/30 | 28/30 |
+| Mobile / wide | 0 | 0 | 0–0 | 0 | 0/30 | 0/30 |
+| Static / wide | 0 | 0 | 0–0 | 0 | 0/30 | 0/30 |
+
+Wide coverage eliminated stuck bytes in all 60 observed runs. This supports a configuration-dependent explanation, not a universal correctness guarantee. The signed difference is negative in 55/60 original-coverage runs and 0/60 wide-coverage runs; do not infer a causal retry mechanism solely from this association.
 
 ### B08 — FeatureManagerTest
 
@@ -95,12 +106,35 @@ The first baseline run produced `ModuleNotFoundError: No module named 'folium'` 
 
 ## 6. Next steps
 
-1. Compile and smoke-test the validation scenario.
-2. Repeat a fixed seed, then run the 2×2 mobility/coverage experiment.
-3. Analyze results and update B07 and B04 status.
-4. Add targeted RuntimeAware and Pliant tests and a corrected RuntimeAware baseline if warranted.
-5. Continue the adaptive strategy benchmark using controlled, reproducible workloads.
+1. Run the new Pliant and Adaptive decision tests in separate JVM forks.
+2. Calibrate workloads with the automated pilot runner.
+3. Investigate B11 via transfer-event traces and actual completed work; aggregate counters do not identify individual data paths.
+4. Perform paired multi-seed comparisons and parameter sensitivity analysis after calibration.
 
 ## 7. AI assistance
 
 This register and the initial validation scenario were drafted with ChatGPT (GPT-6.2) using the supplied source dumps and experiment logs. The new Java class has not been compiled or executed by the assistant. Record the actual local validation results and relevant prompts in `AI_USAGE.md`.
+
+## 8. Targeted RuntimeAware characterization (completed)
+
+Two JUnit classes execute the actual original and corrected `findApplication()` methods. A recorder overrides only the transfer method. The fixture uses real repository latency maps and a deterministic override of CPU allocation; no actual transfer or task execution occurs. The original implementation is unchanged. Expected original behavior is deliberately asserted (characterization tests), so green does not mean the original rule is semantically correct. The corrected baseline retains strict conjunction and first-candidate tie behavior, but also skips candidates with missing/negative source latency or no applications. These defensive checks are separate from the lookup fix; the comparison in fully connected valid topologies isolates the lookup change. RT07 tests an absent inter-candidate link, not an absent source link. The supplied `runtimeaware_tests.txt` reports 8/8 tests per class, 16/16 overall, zero failures/errors/skips and BUILD SUCCESS.
+
+
+## 9. RuntimeAware V2 benchmark and B11
+
+Evidence: `runtimeaware_tests.txt` and `runtimeaware_comparison_v2.zip`. V1 is excluded because the benchmark mapped both labels to the original implementation. The author corrected the factory mapping before V2. All six V2 logs contain a completion marker and one CSV record; all report zero stuck bytes and zero byte-accounting residual. The tests confirm the original lookup and missing inter-candidate entry behavior, and show that strict conjunction retains order-dependent choices under trade-offs. They do not prove that the corrected policy is optimal.
+
+| Devices | Strategy | Offloaded bytes | Cost ($) | Energy (kWh) | Last application action (min) | VMs | Traffic / generated |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 10 | runtime | 38760 | 26.23440 | 203.969 | 623.050 | 126 | 0.0647× |
+| 10 | runtime-corrected | 251596 | 22.33120 | 204.050 | 623.050 | 128 | 0.4200× |
+| 30 | runtime | 636948 | 99.27107 | 216.581 | 624.050 | 361 | 0.3545× |
+| 30 | runtime-corrected | 98863191 | 64.59575 | 267.150 | 773.933 | 220 | 55.0157× |
+| 60 | runtime | 3528972 | 313.79408 | 559.425 | 1622.268 | 371 | 0.9819× |
+| 60 | runtime-corrected | 679501758 | 128.76608 | 506.284 | 1459.933 | 262 | 189.0656× |
+
+The corrected strategy lowers reported cost at all three tested loads, but at 30 devices increases completion time and energy. At 60 devices cumulative transferred bytes are approximately 189.07 times generated bytes. This is B11: a measured traffic amplification, not proof of data corruption or a specific ping-pong path. Transfers may repeatedly carry previously transferred data. Trace source, destination, amount and simulation timestamp for each completed transfer, and compare directional flows and rapid reversals. Without data lineage, reverse traffic cannot establish that the same bytes returned. The current benchmark uses one seed, and no general performance advantage is established.
+
+## 10. Next targeted tests (draft)
+
+B03: three Pliant characterization tests compare 256 paired RNG seeds per latency contrast with prediction disabled, and sample whether the source application is passed to the transfer method. They intercept transfers, so they cannot prove that a self-transfer completes or causes excess traffic. The source-level omission is not yet a demonstrated performance defect. Adaptive: eight decision tests exercise fixed/adaptive acceptance, no candidates, nonpositive and oversized transfers, threshold rejection, worse destinations and missing latency. These use the existing RuntimeAware fixture and intercept transfers. Actual Java execution is pending; neither test set validates end-to-end data conservation.

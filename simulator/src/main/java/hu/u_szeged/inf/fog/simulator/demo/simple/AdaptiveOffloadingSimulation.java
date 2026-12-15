@@ -79,8 +79,15 @@ public class AdaptiveOffloadingSimulation {
                         transferDivider
                 );
 
+            case "runtimeaware":
             case "runtime":
                 return new RuntimeAwareApplicationStrategy(
+                        activationRatio,
+                        transferDivider
+                );
+
+            case "runtime-corrected":
+                return new RuntimeAwareCorrectedApplicationStrategy(
                         activationRatio,
                         transferDivider
                 );

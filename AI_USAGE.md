@@ -19,7 +19,7 @@ AI assistance was used for source-code analysis, algorithm design, initial code 
 
 ## 3. User Prompts and AI-Assisted Activities
 
-The formal prompts below are consolidated English reformulations of the actual Hungarian dialogue, not verbatim historical prompts. Original short prompts are retained where available. The conversation transcript contains the full interaction history; this document does not claim to reproduce every message.
+The formal prompts below are consolidated English reformulations of the actual Hungarian dialogue, not verbatim historical prompts. The conversation transcript contains the full interaction history; this document does not claim to reproduce every message.
 
 ### 3.1. Simulator Analysis and Development Setup
 
@@ -65,6 +65,26 @@ Verify run completeness, byte-accounting consistency, fixed-seed repeatability, 
 
 **AI contribution:** Parsed the uploaded `validation_v1.zip` CSV result lines, compared the four configurations and repeated seed-42 runs, and prepared this  documentation.
 
+### 3.7. RuntimeAware Characterization and Corrected Baseline
+
+Design and implement targeted behavioral tests for the original RuntimeAwareApplicationStrategy to investigate whether its latency lookup uses the correct source-relative network distances. Construct controlled test scenarios with predefined resource allocation levels, network latencies, candidate ordering, and incomplete network topology. Invoke the original decision-making method and intercept the data transfer operation to observe the selected destination without initiating an actual transfer.
+
+Develop a separate corrected implementation that compares candidate latencies relative to the source computing appliance while retaining the original strict conjunction of load and latency criteria. Distinguish the latency correction from additional defensive handling of missing latency information and empty application lists. Preserve the original strategy as an unchanged reference implementation.
+
+Provide characterization tests for the original behavior, corresponding tests for the corrected implementation, integration instructions for the existing benchmark scenario, and a controlled comparison procedure under different workloads. Update the issue register and AI usage documentation using the available validation results, without presenting predicted test outcomes as experimentally verified findings.
+
+**AI contribution:** Draft implementation of `RuntimeAwareCorrectedApplicationStrategy.java`, a shared test fixture, and two JUnit test classes containing eight tests each. The AI also supplied Maven execution commands, benchmark integration instructions, a proposed six-run comparison using 10, 30 and 60 devices with seed 42, and updated technical documentation. The supplied validation CSV was used to cross-check the preceding mobility and coverage analysis. The author subsequently compiled and executed all sixteen tests successfully. An initial benchmark integration error mapped both strategy labels to the original implementation; the author corrected the mapping and repeated all six configurations. Only the V2 comparison is valid.
+
+### 3.8. RuntimeAware Results, Pliant Characterization and Adaptive Validation
+
+Analyze the completed RuntimeAware characterization tests and the corrected benchmark results. Document the invalid initial strategy mapping separately from the valid comparison. Identify excessive cumulative inter-application transfers as an observable performance limitation and distinguish this observation from an unverified oscillation mechanism.
+
+Implement targeted tests of the existing Pliant strategy to evaluate latency sensitivity with paired random seeds and to detect whether the source application can be passed to the transfer method. Develop decision-level tests for the proposed fixed and adaptive strategies, covering acceptance, rejection, candidate validity and configurable improvement thresholds. Reuse the existing controlled test fixture without modifying original simulator algorithms.
+
+Provide a configurable Python experiment runner that preserves raw logs, records run parameters and failures, checks completion markers and CSV consistency, and exports comparable results for workload calibration and later multi-seed evaluation.
+
+**AI contribution:** Analysis of the six V2 benchmark measurements and successful RuntimeAware test log; draft implementation of `PliantApplicationStrategyTest.java`, `AdaptiveApplicationStrategyTest.java`, `run_experiments.py`, and execution documentation. The Java tests remain pending local execution. The runner was syntax-checked and exercised with a synthetic process, not the full simulator. The excessive transfer volume is measured; repeated transfer of specific data and oscillation paths have not yet been traced.
+
 ## 4. AI-Assisted Files and Other Contributions
 
 | File or component | AI contribution |
@@ -72,12 +92,21 @@ Verify run completeness, byte-accounting consistency, fixed-seed repeatability, 
 | `simulator/src/main/java/hu/u_szeged/inf/fog/simulator/application/strategy/AdaptiveApplicationStrategy.java` | Initial algorithm design and complete draft implementation |
 | `simulator/src/main/java/hu/u_szeged/inf/fog/simulator/demo/simple/AdaptiveOffloadingSimulation.java` | Initial benchmark scenario and CSV reporting implementation |
 | `simulator/src/main/java/hu/u_szeged/inf/fog/simulator/demo/simple/FogSimulationValidation.java` | Controlled baseline validation scenario derived from the original example |
-| `BUG_ANALYSIS.md` | Initial issue register, evidence summary and validation methodology |
+| `simulator/src/main/java/hu/u_szeged/inf/fog/simulator/application/strategy/RuntimeAwareCorrectedApplicationStrategy.java` | Draft source-relative latency correction with defensive candidate handling |
+| `simulator/src/test/java/hu/u_szeged/inf/fog/simulator/application/strategy/RuntimeAwareTestFixture.java` | Shared controlled test fixture and destination capture |
+| `simulator/src/test/java/hu/u_szeged/inf/fog/simulator/application/strategy/RuntimeAwareApplicationStrategyTest.java` | Eight characterization tests of the original strategy |
+| `simulator/src/test/java/hu/u_szeged/inf/fog/simulator/application/strategy/RuntimeAwareCorrectedApplicationStrategyTest.java` | Eight tests of the corrected strategy |
+| `simulator/src/test/java/hu/u_szeged/inf/fog/simulator/application/strategy/PliantApplicationStrategyTest.java` | Draft paired-seed latency and self-target characterization tests |
+| `simulator/src/test/java/hu/u_szeged/inf/fog/simulator/application/strategy/AdaptiveApplicationStrategyTest.java` | Draft fixed/adaptive decision tests |
+| `simulator/experiments/run_experiments.py` | Configurable experiment execution, validation and CSV export |
+| `README_EXPERIMENTS.md` | Test and pilot benchmark instructions |
+| `README_RUNTIMEAWARE.md` | Build, testing and benchmark integration instructions |
+| `BUG_ANALYSIS.md` | Issue register, evidence summary, validation methodology and RuntimeAware investigation update |
 | `AI_USAGE.md` | AI usage documentation and consolidated prompt descriptions |
 | Build and experiment commands | Maven, Java and Bash command generation, log extraction and CSV collection guidance |
 | Experimental analysis | Interpretation and descriptive statistics derived from author-generated logs |
 
-Original simulator classes and algorithms were used as baselines; no AI-proposed modification of their implementation is claimed at this stage. Future corrected strategies and unit tests are not listed as completed work.
+Original simulator classes and algorithms remain unchanged as baselines. The corrected strategy and its tests were generated as separate files. The RuntimeAware tests were subsequently validated by the author. The Pliant and Adaptive tests are newly drafted and await local execution. The benchmark integration was performed locally by the author.
 
 ## 5. Experimental Validation Status
 
@@ -90,21 +119,24 @@ Original simulator classes and algorithms were used as baselines; no AI-proposed
 | Controlled validation | 120 completed runs, 30 seeds per mobility/coverage configuration |
 | Fixed-seed validation repeatability | Five seed-42 mobile/original runs, identical exported simulation metrics excluding wall-clock runtime |
 | Reported byte balance | Zero in all 120 factorial runs and five repeat runs |
-| RuntimeAware and Pliant targeted tests | Pending |
-| Adaptive unit tests and multi-workload benchmark | Pending |
+| RuntimeAware original and corrected strategy tests | 16/16 passed locally, zero failures or errors |
+| RuntimeAware corrected baseline comparison | Six V2 runs completed (10, 30, 60 devices; seed 42); V1 invalid due to strategy mapping |
+| Pliant targeted tests | Three drafted; local execution pending |
+| Adaptive unit tests and multi-workload benchmark | Eight tests drafted; pilot benchmark pending |
 
 The controlled validation results show mean stuck fractions of 22.478575% (mobile/original), 23.666667% (static/original), and 0% in both wide-coverage configurations. These findings are limited to the tested scenarios and seeds. They support coverage dependence but do not establish a general absence of software defects. The signed difference between the last application and device actions is not automatically a valid nonnegative timeout metric.
 
 ## 6. Known Limitations and Responsible Use
 
 - AI-generated Java drafts were initially produced from supplied source excerpts; the AI did not independently compile the complete repository. Local execution evidence was subsequently supplied by the author.
+- The RuntimeAware corrected strategy and test fixture passed the local tests. The newly drafted Pliant and Adaptive tests have not yet been compiled or executed. Characterization tests are intended to capture existing behavior, including suspected defects; passing them does not establish algorithmic correctness. The corrected strategy retains the original strict comparison and adds defensive candidate handling, which must be distinguished from the latency correction when interpreting results.
 - The adaptive algorithm uses heuristic weights and thresholds. Its superiority and scientific novelty have not been established.
 - CPU resource allocation is not necessarily equivalent to measured CPU utilization.
 - `Application.processedData` is incremented at task allocation; byte accounting alone does not establish that all scheduled computations completed.
 - Repeated default initialization must not be interpreted as independent random sampling.
 - Equal seeds do not necessarily imply identical random-event streams across different strategies or mobility modes.
 - The 500 km coverage configuration is a diagnostic control, not a practical deployment recommendation.
-- B01–B03 remain hypotheses or source-level observations pending targeted behavioral validation. B05–B06 are reporting precision limitations; B07 is configuration-dependent behavior; B08 is a reproduced test failure with root cause still to be investigated; B09 is a dependency issue.
+- B01 and B10 were reproduced by targeted tests; B02 is a demonstrated policy limitation, not necessarily a defect; B03 remains a source-level observation pending behavioral validation. B11 is observed cumulative traffic amplification, not proven ping-pong of individual data. B05–B06 are reporting precision limitations; B07 is configuration-dependent behavior; B08 is a reproduced test failure with root cause still to be investigated; B09 is a dependency issue.
 - The original failing `FeatureManagerTest` is excluded from experimental packaging, not silently treated as passing.
 - The author is responsible for reviewing the code, validating experimental methodology, interpreting the results, and verifying all submitted documentation.
 
